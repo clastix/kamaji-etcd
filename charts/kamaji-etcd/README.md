@@ -83,6 +83,19 @@ Here the values you can override:
 | clientPort | int | `2379` | The client request port. |
 | clusterDomain | string | `"cluster.local"` | Domain of the Kubernetes cluster. |
 | datastore.annotations | object | `{}` | Assign additional Annotations to the datastore |
+| datastore.defragmentation.activeDeadlineSeconds | string | `""` | Duration in seconds a defragmentation Job can be active, pending included, before being terminated and reported as failed. When empty, the Kamaji default is used |
+| datastore.defragmentation.affinity | object | `{}` | Kubernetes affinity rules to apply to the defragmentation Job |
+| datastore.defragmentation.extraArgs | list | `[]` | Further etcd-defrag arguments, appended to the ones managed by Kamaji, e.g. a longer command timeout for large databases |
+| datastore.defragmentation.image | string | `""` | Image of etcd-defrag run by the defragmentation Job. When empty, the Kamaji default is used |
+| datastore.defragmentation.imagePullSecrets | list | `[]` | Secrets pulling the etcd-defrag image, which must exist in the Kamaji namespace |
+| datastore.defragmentation.jobsHistoryLimit | string | `""` | Number of the most recent defragmentation Jobs retained, regardless of their outcome, up to 100. When empty, the Kamaji default is used |
+| datastore.defragmentation.nodeSelector | object | `{}` | Kubernetes node selector rules to schedule the defragmentation Job |
+| datastore.defragmentation.podSecurityContext | object | `{}` | The securityContext to apply to the defragmentation pod. When empty, Kamaji runs it as non-root with the RuntimeDefault seccomp profile |
+| datastore.defragmentation.rule | string | `""` | Boolean expression evaluated for each etcd member, deciding whether it must be defragmented, e.g. "dbQuotaUsage > 0.8 || dbSizeFree > 200*1024*1024". When empty, every member is defragmented |
+| datastore.defragmentation.schedule | string | `""` | Schedule of the defragmentation in Cron format, e.g. "0 3 * * 0" for every Sunday at 03:00. Leave it empty to disable the defragmentation |
+| datastore.defragmentation.securityContext | object | `{}` | The securityContext to apply to the etcd-defrag container. When empty, Kamaji disallows privilege escalation and drops all the capabilities |
+| datastore.defragmentation.timeZone | string | `""` | Time zone of the schedule, as a name of the tz database, e.g. "Etc/UTC". When empty, the schedule follows the time zone of the kube-controller-manager |
+| datastore.defragmentation.tolerations | list | `[]` | Kubernetes node taints that the defragmentation Job would tolerate |
 | datastore.enabled | bool | `true` | Create a datastore custom resource for Kamaji |
 | datastore.headless | bool | `true` | Expose the headless service endpoints in the datastore. Set to false to expose with regular service. |
 | datastore.name | string | `""` | Name of Kamaji datastore, set to fully qualified etcd name when null or not provided |

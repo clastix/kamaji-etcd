@@ -65,4 +65,55 @@ spec:
           name: {{ include "etcd.clientSecretName" . }}
           namespace: {{ .Release.Namespace }}
   {{- end }}
+  {{- with .Values.datastore.defragmentation }}
+  {{- if .schedule }}
+  defragmentation:
+    schedule: {{ .schedule | quote }}
+    {{- with .timeZone }}
+    timeZone: {{ . | quote }}
+    {{- end }}
+    {{- with .rule }}
+    rule: {{ . | quote }}
+    {{- end }}
+    {{- /* etcd-defrag doesn't retrieve the storage quota from etcd: it must match the --quota-backend-bytes flag */}}
+    quotaBackendBytes: {{ $.Values.quotaBackendBytes | quote }}
+    {{- with .image }}
+    image: {{ . | quote }}
+    {{- end }}
+    {{- with .imagePullSecrets }}
+    imagePullSecrets:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+    {{- with .activeDeadlineSeconds }}
+    activeDeadlineSeconds: {{ . | int64 }}
+    {{- end }}
+    {{- with .jobsHistoryLimit }}
+    jobsHistoryLimit: {{ . | int64 }}
+    {{- end }}
+    {{- with .extraArgs }}
+    extraArgs:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+    {{- with .nodeSelector }}
+    nodeSelector:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+    {{- with .tolerations }}
+    tolerations:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+    {{- with .affinity }}
+    affinity:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+    {{- with .podSecurityContext }}
+    podSecurityContext:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+    {{- with .securityContext }}
+    securityContext:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+  {{- end }}
+  {{- end }}
 {{ end }}
