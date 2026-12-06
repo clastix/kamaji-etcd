@@ -1,0 +1,693 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "kamaji-etcd chart values",
+  "description": "Validates the types of the chart values. Unknown keys are accepted, so that values files carrying keys removed by older chart versions keep working, except in datastore.defragmentation, where a misspelt key fails the install or upgrade instead of being ignored.",
+  "type": "object",
+  "properties": {
+    "affinity": {
+      "description": "Kubernetes affinity rules to apply to etcd pods",
+      "type": "object"
+    },
+    "alerts": {
+      "type": "object",
+      "properties": {
+        "annotations": {
+          "description": "Assign additional Annotations",
+          "type": "object"
+        },
+        "enabled": {
+          "description": "Enable alerts for Alertmanager",
+          "type": "boolean"
+        },
+        "labels": {
+          "description": "Assign additional labels according to Prometheus' Alerts matching labels",
+          "type": "object"
+        },
+        "namespace": {
+          "description": "Install the Alerts into a different Namespace, as the monitoring stack one (default: the release one)",
+          "type": "string"
+        },
+        "rules": {
+          "description": "The rules for alerts",
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "autoCompactionMode": {
+      "description": "Interpret 'auto-compaction-retention' one of: periodic|revision. Use 'periodic' for duration based retention, 'revision' for revision number based retention.",
+      "type": "string",
+      "enum": [
+        "periodic",
+        "revision"
+      ]
+    },
+    "autoCompactionRetention": {
+      "description": "Auto compaction retention length. 0 means disable auto compaction.",
+      "type": [
+        "string",
+        "integer"
+      ]
+    },
+    "certManager": {
+      "type": "object",
+      "properties": {
+        "ca": {
+          "type": "object",
+          "properties": {
+            "create": {
+              "type": "boolean"
+            },
+            "nameOverride": {
+              "type": "string"
+            },
+            "validity": {
+              "description": "CertManager etcd CA validity",
+              "type": "string"
+            }
+          }
+        },
+        "caBundle": {
+          "type": "object",
+          "properties": {
+            "additionalCASecrets": {
+              "description": "Additional CA Secrets to concatenate in, alongside this chart's own CA (certManager.ca), which is always included first - e.g. the external root CA that certManager.issuerRef chains up to. Unlike a cert-manager-issued Secret, a manually provisioned one may only have `tls.crt` (no `ca.crt`) - set `key` per entry to match whatever that specific Secret actually has.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "name"
+                ]
+              }
+            },
+            "enabled": {
+              "description": "Build etcd's trusted-ca-file as a merged bundle of CA sources via an init container in the etcd Pods, instead of relying on trust-manager. Required when certManager.issuerRef points to an Issuer backed by a CA that is itself signed by another, external CA (a chained/intermediate setup): in that case cert-manager only ever propagates a single certificate into a Certificate's secret ca.crt field, so etcd would trust either the intermediate or the root, never both.  The init container reads each source Secret directly (across namespaces, via the etcd Pods' own ServiceAccount RBAC - no fixed \"trust namespace\" restriction to work around) and writes the concatenated PEM into an emptyDir which etcd uses as its trusted-ca-file. It only re-syncs when a Pod (re)starts, not continuously - if a source CA rotates, perform a rollout restart of the etcd StatefulSet to refresh it.  Unlike a Helm hook, this is compatible with `helm install --wait`: the init container waits for cert-manager to populate the source Secrets, restarting until they are available.",
+              "type": "boolean"
+            },
+            "image": {
+              "description": "Container image for the ca-bundle init container. Only needs a POSIX shell and kubectl.",
+              "type": "object",
+              "properties": {
+                "pullPolicy": {
+                  "type": "string",
+                  "enum": [
+                    "Always",
+                    "IfNotPresent",
+                    "Never"
+                  ]
+                },
+                "repository": {
+                  "type": "string"
+                },
+                "tag": {
+                  "type": "string"
+                }
+              }
+            },
+            "ownCAKey": {
+              "description": "Secret data key holding this chart's own CA certificate (certManager.ca). When a cert-manager-issued CA Certificate's Secret pointing to an already existing CA, the `ca.crt` key contains the root certificate, and `tls.crt` the intermediate one, so the default is pointing to the latter; override only if certManager.ca ends up backed by something that doesn't follow that convention.",
+              "type": "string"
+            }
+          }
+        },
+        "clientCert": {
+          "type": "object",
+          "properties": {
+            "create": {
+              "type": "boolean"
+            },
+            "nameOverride": {
+              "type": "string"
+            }
+          }
+        },
+        "enabled": {
+          "description": "Enable CertManager for etcd certificates",
+          "type": "boolean"
+        },
+        "issuerRef": {
+          "description": "CertManager Issuer to use for the etcd certificates",
+          "type": "object"
+        },
+        "peerCert": {
+          "type": "object",
+          "properties": {
+            "additionalDnsNames": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "create": {
+              "type": "boolean"
+            },
+            "nameOverride": {
+              "type": "string"
+            }
+          }
+        },
+        "serverCert": {
+          "type": "object",
+          "properties": {
+            "additionalDnsNames": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "create": {
+              "type": "boolean"
+            },
+            "nameOverride": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "clientPort": {
+      "description": "The client request port.",
+      "type": "integer",
+      "maximum": 65535,
+      "minimum": 1
+    },
+    "clusterDomain": {
+      "description": "Domain of the Kubernetes cluster.",
+      "type": "string"
+    },
+    "datastore": {
+      "type": "object",
+      "properties": {
+        "annotations": {
+          "description": "Assign additional Annotations to the datastore",
+          "type": "object"
+        },
+        "defragmentation": {
+          "type": "object",
+          "properties": {
+            "activeDeadlineSeconds": {
+              "description": "Duration in seconds a defragmentation Job can be active, pending included, before being terminated and reported as failed. When empty, the Kamaji default is used",
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "string",
+                  "pattern": "^([1-9][0-9]*)?$"
+                }
+              ]
+            },
+            "affinity": {
+              "description": "Kubernetes affinity rules to apply to the defragmentation Job",
+              "type": "object"
+            },
+            "extraArgs": {
+              "description": "Further etcd-defrag arguments, appended to the ones managed by Kamaji, e.g. a longer command timeout for large databases",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "image": {
+              "description": "Image of etcd-defrag run by the defragmentation Job. When empty, the Kamaji default is used",
+              "type": "string"
+            },
+            "imagePullSecrets": {
+              "description": "Secrets pulling the etcd-defrag image, which must exist in the Kamaji namespace",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "name"
+                ]
+              }
+            },
+            "jobsHistoryLimit": {
+              "description": "Number of the most recent defragmentation Jobs retained, regardless of their outcome, up to 100. When empty, the Kamaji default is used",
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 100,
+                  "minimum": 1
+                },
+                {
+                  "type": "string",
+                  "pattern": "^([1-9][0-9]?|100)?$"
+                }
+              ]
+            },
+            "nodeSelector": {
+              "description": "Kubernetes node selector rules to schedule the defragmentation Job",
+              "type": "object"
+            },
+            "podSecurityContext": {
+              "description": "The securityContext to apply to the defragmentation pod. When empty, Kamaji runs it as non-root with the RuntimeDefault seccomp profile",
+              "type": "object"
+            },
+            "rule": {
+              "description": "Boolean expression evaluated for each etcd member, deciding whether it must be defragmented, e.g. \"dbQuotaUsage \u003e 0.8 || dbSizeFree \u003e 200*1024*1024\". When empty, every member is defragmented",
+              "type": "string",
+              "pattern": "^(?:[-0-9.+*/%=!\u003c\u003e\u0026|() ]|(?:dbSizeInUse|dbSizeFree|dbSize|dbQuotaUsage|dbQuota)(?:[-.+*/%=!\u003c\u003e\u0026|() ]|$))*$",
+              "maxLength": 512
+            },
+            "schedule": {
+              "description": "Schedule of the defragmentation in Cron format, e.g. \"0 3 * * 0\" for every Sunday at 03:00. Leave it empty to disable the defragmentation",
+              "type": "string"
+            },
+            "securityContext": {
+              "description": "The securityContext to apply to the etcd-defrag container. When empty, Kamaji disallows privilege escalation and drops all the capabilities",
+              "type": "object"
+            },
+            "timeZone": {
+              "description": "Time zone of the schedule, as a name of the tz database, e.g. \"Etc/UTC\". When empty, the schedule follows the time zone of the kube-controller-manager",
+              "type": "string"
+            },
+            "tolerations": {
+              "description": "Kubernetes node taints that the defragmentation Job would tolerate",
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "enabled": {
+          "description": "Create a datastore custom resource for Kamaji",
+          "type": "boolean"
+        },
+        "headless": {
+          "description": "Expose the headless service endpoints in the datastore. Set to false to expose with regular service.",
+          "type": "boolean"
+        },
+        "name": {
+          "description": "Name of Kamaji datastore, set to fully qualified etcd name when null or not provided",
+          "type": "string"
+        }
+      }
+    },
+    "extraArgs": {
+      "description": "A list of extra arguments to add to the etcd default ones",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "fullnameOverride": {
+      "type": "string"
+    },
+    "image": {
+      "type": "object",
+      "properties": {
+        "pullPolicy": {
+          "description": "Pull policy to use",
+          "type": "string",
+          "enum": [
+            "Always",
+            "IfNotPresent",
+            "Never"
+          ]
+        },
+        "repository": {
+          "description": "Install image from specific repo ",
+          "type": "string"
+        },
+        "tag": {
+          "description": "Install image with specific tag, overwrite the tag in the chart",
+          "type": "string"
+        }
+      }
+    },
+    "imagePullSecrets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ]
+      }
+    },
+    "jobs": {
+      "type": "object",
+      "properties": {
+        "affinity": {
+          "description": "Kubernetes affinity rules to apply to ancillary jobs",
+          "type": "object"
+        },
+        "cfssl": {
+          "description": "addional images to use for ancillary jobs",
+          "type": "object",
+          "properties": {
+            "image": {
+              "type": "string"
+            },
+            "tag": {
+              "type": "string"
+            }
+          }
+        },
+        "etcd": {
+          "type": "object",
+          "properties": {
+            "image": {
+              "type": "string"
+            },
+            "pullPolicy": {
+              "type": "string",
+              "enum": [
+                "Always",
+                "IfNotPresent",
+                "Never"
+              ]
+            },
+            "tag": {
+              "type": "string"
+            }
+          }
+        },
+        "kubectl": {
+          "type": "object",
+          "properties": {
+            "image": {
+              "type": "string"
+            },
+            "tag": {
+              "type": "string"
+            }
+          }
+        },
+        "nodeSelector": {
+          "description": "Kubernetes node selector rules for ancillary jobs",
+          "type": "object",
+          "properties": {
+            "kubernetes.io/os": {
+              "type": "string"
+            }
+          }
+        },
+        "tolerations": {
+          "description": "Kubernetes node taints that the ancillary jobs would tolerate",
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "livenessProbe": {
+      "description": "The livenessProbe for the etcd container",
+      "type": "object"
+    },
+    "metricsPort": {
+      "description": "The port where etcd exposes metrics.",
+      "type": "integer",
+      "maximum": 65535,
+      "minimum": 1
+    },
+    "nameOverride": {
+      "type": "string"
+    },
+    "nodeSelector": {
+      "description": "Kubernetes node selector rules to schedule etcd",
+      "type": "object",
+      "properties": {
+        "kubernetes.io/os": {
+          "type": "string"
+        }
+      }
+    },
+    "peerApiPort": {
+      "description": "The peer API port which servers are listening to.",
+      "type": "integer",
+      "maximum": 65535,
+      "minimum": 1
+    },
+    "persistentVolumeClaim": {
+      "type": "object",
+      "properties": {
+        "accessModes": {
+          "description": "The Access Mode to storage",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "ReadWriteOnce",
+              "ReadOnlyMany",
+              "ReadWriteMany",
+              "ReadWriteOncePod"
+            ]
+          }
+        },
+        "customAnnotations": {
+          "description": "The custom annotations to add to the PVC",
+          "type": "object"
+        },
+        "retentionPolicyWhenDeleted": {
+          "description": "What happens to PVCs created when the StatefulSet is deleted. `Retain` causes PVCs to not be affected by StatefulSet deletion, `Delete` policy causes those PVCs to be deleted",
+          "type": "string",
+          "enum": [
+            "Retain",
+            "Delete"
+          ]
+        },
+        "size": {
+          "description": "The size of persistent storage for etcd data ",
+          "type": [
+            "string",
+            "integer"
+          ]
+        },
+        "storageClassName": {
+          "description": "A specific storage class",
+          "type": "string"
+        }
+      }
+    },
+    "podAnnotations": {
+      "description": "Annotations to add to all etcd pods",
+      "type": "object"
+    },
+    "podDisruptionBudget": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "description": "Create a PodDisruptionBudget for the etcd pods, so that voluntary disruptions (e.g. node drains) cannot evict more members than the cluster can lose while keeping quorum",
+          "type": "boolean"
+        },
+        "maxUnavailable": {
+          "description": "Maximum number of etcd pods that can be unavailable during a voluntary disruption. Ignored when minAvailable is set",
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^[0-9]+%?$"
+            }
+          ]
+        },
+        "minAvailable": {
+          "description": "Minimum number of etcd pods that must stay available during a voluntary disruption. Takes precedence over maxUnavailable when set",
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^([0-9]+%?)?$"
+            }
+          ]
+        }
+      }
+    },
+    "podLabels": {
+      "description": "Labels to add to all etcd pods",
+      "type": "object",
+      "properties": {
+        "application": {
+          "type": "string"
+        }
+      }
+    },
+    "podSecurityContext": {
+      "description": "The securityContext to apply to etcd pods",
+      "type": "object"
+    },
+    "priorityClassName": {
+      "description": "The priorityClassName to apply to etcd",
+      "type": "string"
+    },
+    "quotaBackendBytes": {
+      "description": "Raise alarms when backend size exceeds the given quota. It will put the cluster into a maintenance mode which only accepts key reads and deletes. ",
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        {
+          "type": "integer",
+          "minimum": 0
+        }
+      ]
+    },
+    "replicas": {
+      "description": "Size of the etcd cluster",
+      "type": "integer",
+      "minimum": 1
+    },
+    "resources": {
+      "description": "Resources assigned to the etcd containers",
+      "type": "object",
+      "properties": {
+        "limits": {
+          "type": "object"
+        },
+        "requests": {
+          "type": "object"
+        }
+      }
+    },
+    "securityContext": {
+      "description": "The securityContext to apply to etcd containers",
+      "type": "object",
+      "properties": {
+        "allowPrivilegeEscalation": {
+          "type": "boolean"
+        }
+      }
+    },
+    "selfSignedCertificates": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "description": "Enables the generation of self-signed certificates for etcd using the cfssl, and kubectl jobs.",
+          "type": "boolean"
+        }
+      }
+    },
+    "serviceAccount": {
+      "description": "Install an etcd with enabled multi-tenancy",
+      "type": "object",
+      "properties": {
+        "create": {
+          "description": "Create a ServiceAccount, required to install and provision the etcd backing storage (default: true)",
+          "type": "boolean"
+        },
+        "name": {
+          "description": "Define the ServiceAccount name to use during the setup and provision of the etcd backing storage (default: \"\")",
+          "type": "string"
+        }
+      }
+    },
+    "serviceMonitor": {
+      "type": "object",
+      "properties": {
+        "annotations": {
+          "description": "Assign additional Annotations",
+          "type": "object"
+        },
+        "enabled": {
+          "description": "Enable ServiceMonitor for Prometheus",
+          "type": "boolean"
+        },
+        "endpoint": {
+          "type": "object",
+          "properties": {
+            "interval": {
+              "description": "Set the scrape interval for the endpoint of the serviceMonitor",
+              "type": "string"
+            },
+            "metricRelabelings": {
+              "description": "Set metricRelabelings for the endpoint of the serviceMonitor",
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "relabelings": {
+              "description": "Set relabelings for the endpoint of the serviceMonitor",
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "scrapeTimeout": {
+              "description": "Set the scrape timeout for the endpoint of the serviceMonitor",
+              "type": "string"
+            }
+          }
+        },
+        "labels": {
+          "description": "Assign additional labels according to Prometheus' serviceMonitorSelector matching labels. By default, it uses the kube-prometheus-stack one.",
+          "type": "object",
+          "properties": {
+            "release": {
+              "type": "string"
+            }
+          }
+        },
+        "matchLabels": {
+          "description": "Change matching labels. By default, it uses client service labels.",
+          "type": "object"
+        },
+        "namespace": {
+          "description": "Install the ServiceMonitor into a different namespace than release one.",
+          "type": "string"
+        },
+        "serviceAccount": {
+          "description": "ServiceAccount for scraping metrics from etcd. By defult, it uses the kube-prometheus-stack one.",
+          "type": "object",
+          "properties": {
+            "name": {
+              "description": "ServiceAccount name",
+              "type": "string"
+            },
+            "namespace": {
+              "description": "ServiceAccount namespace",
+              "type": "string"
+            }
+          }
+        },
+        "targetLabels": {
+          "description": "Set targetLabels for the serviceMonitor",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "snapshotCount": {
+      "description": "Number of committed transactions to trigger a snapshot to disk.",
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        {
+          "type": "integer",
+          "minimum": 0
+        }
+      ]
+    },
+    "tolerations": {
+      "description": "Kubernetes node taints that the etcd pods would tolerate",
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "topologySpreadConstraints": {
+      "description": "Kubernetes topology spread constraints to apply to etcd pods",
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    }
+  }
+}

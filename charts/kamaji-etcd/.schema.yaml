@@ -1,0 +1,16 @@
+# Configuration of helm-values-schema-json (https://github.com/losisin/helm-values-schema-json),
+# generating values.schema.json from values.yaml with `make schema`: don't edit values.schema.json by hand,
+# rather annotate values.yaml with the `# @schema` comments, placed above the helm-docs `# --` ones.
+values:
+  - values.yaml
+output: values.schema.json
+# Draft 7 is validated by every Helm 3 release, the ones before v3.18 included.
+draft: 7
+indent: 2
+useHelmDocs: true
+schemaRoot:
+  title: kamaji-etcd chart values
+  description: >-
+    Validates the types of the chart values. Unknown keys are accepted, so that values files carrying keys
+    removed by older chart versions keep working, except in datastore.defragmentation, where a misspelt key
+    fails the install or upgrade instead of being ignored.
