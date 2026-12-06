@@ -3,7 +3,7 @@
 # Declare variables to be passed into your templates.
 
 # -- Size of the etcd cluster
-replicas: 3
+replicas: 3 # @schema minimum: 1
 
 # -- Install an etcd with enabled multi-tenancy
 serviceAccount:
@@ -18,23 +18,23 @@ image:
   # -- Install image with specific tag, overwrite the tag in the chart
   tag: ""
   # -- Pull policy to use
-  pullPolicy: IfNotPresent
+  pullPolicy: IfNotPresent # @schema enum: [Always, IfNotPresent, Never]
 
-imagePullSecrets: []
+imagePullSecrets: [] # @schema item: object; itemRequired: [name]
 nameOverride: ""
 fullnameOverride: ""
 
 # -- The peer API port which servers are listening to.
-peerApiPort: 2380
+peerApiPort: 2380 # @schema minimum: 1; maximum: 65535
 
 # -- The client request port.
-clientPort: 2379
+clientPort: 2379 # @schema minimum: 1; maximum: 65535
 
 # -- The port where etcd exposes metrics.
-metricsPort: 2381
+metricsPort: 2381 # @schema minimum: 1; maximum: 65535
 
 # -- The livenessProbe for the etcd container
-livenessProbe:
+livenessProbe: # @schema skipProperties: true
   failureThreshold: 3
   httpGet:
     path: /livez
@@ -48,35 +48,37 @@ livenessProbe:
 clusterDomain: "cluster.local"
 
 # -- A list of extra arguments to add to the etcd default ones
-extraArgs: []
+extraArgs: [] # @schema item: string
 #- --log-level=warn
 #- --logger=zap
 
 # -- Interpret 'auto-compaction-retention' one of: periodic|revision. Use 'periodic' for duration based retention, 'revision' for revision number based retention.
-autoCompactionMode: periodic
+autoCompactionMode: periodic # @schema enum: [periodic, revision]
 
 # -- Auto compaction retention length. 0 means disable auto compaction.
-autoCompactionRetention: 5m
+autoCompactionRetention: 5m # @schema type: [string, integer]
 
+# @schema anyOf: [{type: string, pattern: "^[0-9]+$"}, {type: integer, minimum: 0}]
 # -- Number of committed transactions to trigger a snapshot to disk.
 snapshotCount: "10000"
 
+# @schema anyOf: [{type: string, pattern: "^[0-9]+$"}, {type: integer, minimum: 0}]
 # -- Raise alarms when backend size exceeds the given quota. It will put the cluster into a maintenance mode which only accepts key reads and deletes. 
 quotaBackendBytes: "8589934592" # 8Gi
 
 persistentVolumeClaim:
   # -- The size of persistent storage for etcd data 
-  size: 8Gi
+  size: 8Gi # @schema type: [string, integer]
   # -- A specific storage class
   storageClassName: ""
   # -- The Access Mode to storage
-  accessModes:
+  accessModes: # @schema item: string; itemEnum: [ReadWriteOnce, ReadOnlyMany, ReadWriteMany, ReadWriteOncePod]
   - ReadWriteOnce
   # -- The custom annotations to add to the PVC
   customAnnotations: {}
   #  volumeType: local
 # -- What happens to PVCs created when the StatefulSet is deleted. `Retain` causes PVCs to not be affected by StatefulSet deletion, `Delete` policy causes those PVCs to be deleted
-  retentionPolicyWhenDeleted: Retain
+  retentionPolicyWhenDeleted: Retain # @schema enum: [Retain, Delete]
 
 # -- Labels to add to all etcd pods
 podLabels:
@@ -105,7 +107,7 @@ nodeSelector:
   kubernetes.io/os: linux
 
 # -- Kubernetes node taints that the etcd pods would tolerate
-tolerations: []
+tolerations: [] # @schema item: object
 
 # -- Kubernetes affinity rules to apply to etcd pods
 affinity: {}
@@ -120,7 +122,7 @@ affinity: {}
   #     topologyKey: "kubernetes.io/hostname"
 
 # -- Kubernetes topology spread constraints to apply to etcd pods
-topologySpreadConstraints: []
+topologySpreadConstraints: [] # @schema item: object
 #- maxSkew: 1
 #  topologyKey: topology.kubernetes.io/zone
 #  whenUnsatisfiable: DoNotSchedule
@@ -131,8 +133,10 @@ topologySpreadConstraints: []
 podDisruptionBudget:
   # -- Create a PodDisruptionBudget for the etcd pods, so that voluntary disruptions (e.g. node drains) cannot evict more members than the cluster can lose while keeping quorum
   enabled: false
+  # @schema anyOf: [{type: integer, minimum: 0}, {type: string, pattern: "^[0-9]+%?$"}]
   # -- Maximum number of etcd pods that can be unavailable during a voluntary disruption. Ignored when minAvailable is set
   maxUnavailable: 1
+  # @schema anyOf: [{type: integer, minimum: 0}, {type: string, pattern: "^([0-9]+%?)?$"}]
   # -- Minimum number of etcd pods that must stay available during a voluntary disruption. Takes precedence over maxUnavailable when set
   minAvailable: ""
 
@@ -146,6 +150,42 @@ datastore:
   # -- Assign additional Annotations to the datastore
   annotations: {}
   #  helm.sh/resource-policy: keep
+  # Periodic defragmentation of the etcd members, managed by Kamaji with etcd-defrag (https://github.com/ahrtr/etcd-defrag):
+  # it requires a Kamaji release supporting the DataStore spec.defragmentation field.
+  # The storage quota used by the defragmentation rule is taken from quotaBackendBytes.
+  # More info: https://kamaji.clastix.io/guides/datastore-defragmentation/
+  defragmentation: # @schema additionalProperties: false
+    # -- Schedule of the defragmentation in Cron format, e.g. "0 3 * * 0" for every Sunday at 03:00. Leave it empty to disable the defragmentation
+    schedule: ""
+    # -- Time zone of the schedule, as a name of the tz database, e.g. "Etc/UTC". When empty, the schedule follows the time zone of the kube-controller-manager
+    timeZone: ""
+    # @schema maxLength: 512; pattern: ^(?:[-0-9.+*/%=!<>&|() ]|(?:dbSizeInUse|dbSizeFree|dbSize|dbQuotaUsage|dbQuota)(?:[-.+*/%=!<>&|() ]|$))*$
+    # -- Boolean expression evaluated for each etcd member, deciding whether it must be defragmented, e.g. "dbQuotaUsage > 0.8 || dbSizeFree > 200*1024*1024". When empty, every member is defragmented
+    rule: ""
+    # -- Image of etcd-defrag run by the defragmentation Job. When empty, the Kamaji default is used
+    image: ""
+    # -- Secrets pulling the etcd-defrag image, which must exist in the Kamaji namespace
+    imagePullSecrets: [] # @schema item: object; itemRequired: [name]
+    #  - name: registry-credentials
+    # @schema anyOf: [{type: integer, minimum: 1}, {type: string, pattern: "^([1-9][0-9]*)?$"}]
+    # -- Duration in seconds a defragmentation Job can be active, pending included, before being terminated and reported as failed. When empty, the Kamaji default is used
+    activeDeadlineSeconds: ""
+    # @schema anyOf: [{type: integer, minimum: 1, maximum: 100}, {type: string, pattern: "^([1-9][0-9]?|100)?$"}]
+    # -- Number of the most recent defragmentation Jobs retained, regardless of their outcome, up to 100. When empty, the Kamaji default is used
+    jobsHistoryLimit: ""
+    # -- Further etcd-defrag arguments, appended to the ones managed by Kamaji, e.g. a longer command timeout for large databases
+    extraArgs: [] # @schema item: string
+    #  - --command-timeout=60s
+    # -- Kubernetes node selector rules to schedule the defragmentation Job
+    nodeSelector: {}
+    # -- Kubernetes node taints that the defragmentation Job would tolerate
+    tolerations: [] # @schema item: object
+    # -- Kubernetes affinity rules to apply to the defragmentation Job
+    affinity: {}
+    # -- The securityContext to apply to the defragmentation pod. When empty, Kamaji runs it as non-root with the RuntimeDefault seccomp profile
+    podSecurityContext: {}
+    # -- The securityContext to apply to the etcd-defrag container. When empty, Kamaji disallows privilege escalation and drops all the capabilities
+    securityContext: {}
 
 serviceMonitor:
   # -- Enable ServiceMonitor for Prometheus
@@ -160,7 +200,7 @@ serviceMonitor:
   # -- Change matching labels. By default, it uses client service labels.
   matchLabels: {}
   # -- Set targetLabels for the serviceMonitor
-  targetLabels: []
+  targetLabels: [] # @schema item: string
   # -- ServiceAccount for scraping metrics from etcd. By defult, it uses the kube-prometheus-stack one.
   serviceAccount:
     # -- ServiceAccount name
@@ -173,9 +213,9 @@ serviceMonitor:
     # -- Set the scrape timeout for the endpoint of the serviceMonitor
     scrapeTimeout: ""
     # -- Set metricRelabelings for the endpoint of the serviceMonitor
-    metricRelabelings: []
+    metricRelabelings: [] # @schema item: object
     # -- Set relabelings for the endpoint of the serviceMonitor
-    relabelings: []
+    relabelings: [] # @schema item: object
     #- action: replace
     #  regex: (.+)
     #  replacement: $1
@@ -194,7 +234,7 @@ alerts:
   # -- Assign additional Annotations
   annotations: {}
   # -- The rules for alerts
-  rules: []
+  rules: [] # @schema item: object
   #  - alert: etcdNoLeader
   #    annotations:
   #      message: 'etcd cluster: member {{ $labels.instance }} has no leader.'
@@ -217,7 +257,7 @@ jobs:
   nodeSelector:
     kubernetes.io/os: linux
   # -- Kubernetes node taints that the ancillary jobs would tolerate
-  tolerations: []
+  tolerations: [] # @schema item: object
   # -- Kubernetes affinity rules to apply to ancillary jobs
   affinity: {}
   # -- addional images to use for ancillary jobs
@@ -230,7 +270,7 @@ jobs:
   etcd:
     image: quay.io/coreos/etcd
     tag: v3.5.6 # latest container image with shell available!
-    pullPolicy: IfNotPresent
+    pullPolicy: IfNotPresent # @schema enum: [Always, IfNotPresent, Never]
 
 selfSignedCertificates:
   # -- Enables the generation of self-signed certificates for etcd using the cfssl, and kubectl jobs.
@@ -252,11 +292,11 @@ certManager:
   serverCert:
     create: true
     nameOverride: ""
-    additionalDnsNames: []
+    additionalDnsNames: [] # @schema item: string
   peerCert:
     create: true
     nameOverride: ""
-    additionalDnsNames: []
+    additionalDnsNames: [] # @schema item: string
   clientCert:
     create: true
     nameOverride: ""
@@ -281,7 +321,7 @@ certManager:
     image:
       repository: clastix/kubectl
       tag: "v1.35"
-      pullPolicy: IfNotPresent
+      pullPolicy: IfNotPresent # @schema enum: [Always, IfNotPresent, Never]
     # -- Secret data key holding this chart's own CA certificate (certManager.ca).
     # When a cert-manager-issued CA Certificate's Secret pointing to an already existing
     # CA, the `ca.crt` key contains the root certificate, and `tls.crt` the intermediate one,
@@ -293,7 +333,7 @@ certManager:
     # certManager.issuerRef chains up to. Unlike a cert-manager-issued Secret, a manually
     # provisioned one may only have `tls.crt` (no `ca.crt`) - set `key` per entry to match
     # whatever that specific Secret actually has.
-    additionalCASecrets: []
+    additionalCASecrets: [] # @schema item: object; itemRequired: [name]
     #  - name: root-ca
     #    namespace: kamaji-system   # defaults to the release namespace when omitted
     #    key: tls.crt               # defaults to tls.crt when omitted
