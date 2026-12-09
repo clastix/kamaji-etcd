@@ -31,6 +31,22 @@ Uninstall the Chart
 
         helm uninstall kamaji-etcd -n kamaji-etcd
 
+## Readiness probe
+
+By default the etcd pods only have a liveness probe, so a member counts as Ready as soon as it runs, even before it has joined the cluster.
+Setting `readinessProbe` to etcd's `/readyz` endpoint (see the example in `values.yaml`) makes a member Ready only once it is part of a cluster with quorum and has caught up,
+so the client Service and the PodDisruptionBudget only count members that can serve.
+
+`/readyz` needs quorum, so the pods must be started together: `readinessProbe` requires `podManagementPolicy: Parallel`, and the chart refuses to render otherwise.
+The headless Service publishes not-ready addresses, so members can always reach each other while they start.
+
+`podManagementPolicy` cannot be changed on an existing StatefulSet. To switch an existing release, delete the StatefulSet without deleting its pods and volumes, then upgrade:
+
+        kubectl -n kamaji-etcd delete statefulset kamaji-etcd --cascade=orphan
+        helm upgrade kamaji-etcd -n kamaji-etcd clastix/kamaji-etcd --reuse-values --set podManagementPolicy=Parallel --set-json 'readinessProbe={"httpGet":{"path":"/readyz","port":2381},"periodSeconds":5,"failureThreshold":3}'
+
+The new StatefulSet adopts the running pods and replaces them one at a time, keeping their data.
+
 ## Customize the installation
 
 There are two methods for specifying overrides of values during Chart installation: `--values` and `--set`.
@@ -129,9 +145,11 @@ Here the values you can override:
 | podDisruptionBudget.maxUnavailable | int | `1` | Maximum number of etcd pods that can be unavailable during a voluntary disruption. Ignored when minAvailable is set |
 | podDisruptionBudget.minAvailable | string | `""` | Minimum number of etcd pods that must stay available during a voluntary disruption. Takes precedence over maxUnavailable when set |
 | podLabels | object | `{"application":"kamaji-etcd"}` | Labels to add to all etcd pods |
+| podManagementPolicy | string | `"OrderedReady"` | How the StatefulSet creates and deletes etcd pods, `OrderedReady` or `Parallel`. Must be `Parallel` when readinessProbe is set. It cannot be changed on an existing StatefulSet: see "Readiness probe" in the README |
 | podSecurityContext | object | `{}` | The securityContext to apply to etcd pods |
 | priorityClassName | string | `"system-cluster-critical"` | The priorityClassName to apply to etcd |
 | quotaBackendBytes | string | `"8589934592"` | Raise alarms when backend size exceeds the given quota. It will put the cluster into a maintenance mode which only accepts key reads and deletes.  |
+| readinessProbe | object | `{}` | The readinessProbe for the etcd container, disabled by default. `/readyz` on the metricsPort is the recommended check (see the commented example), and it needs `podManagementPolicy: Parallel`: see "Readiness probe" in the README |
 | replicas | int | `3` | Size of the etcd cluster |
 | resources | object | `{"limits":{},"requests":{}}` | Resources assigned to the etcd containers |
 | securityContext | object | `{"allowPrivilegeEscalation":false}` | The securityContext to apply to etcd containers |

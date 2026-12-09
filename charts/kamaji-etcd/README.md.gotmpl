@@ -32,6 +32,22 @@ Uninstall the Chart
 
         helm uninstall kamaji-etcd -n kamaji-etcd
 
+## Readiness probe
+
+By default the etcd pods only have a liveness probe, so a member counts as Ready as soon as it runs, even before it has joined the cluster.
+Setting `readinessProbe` to etcd's `/readyz` endpoint (see the example in `values.yaml`) makes a member Ready only once it is part of a cluster with quorum and has caught up,
+so the client Service and the PodDisruptionBudget only count members that can serve.
+
+`/readyz` needs quorum, so the pods must be started together: `readinessProbe` requires `podManagementPolicy: Parallel`, and the chart refuses to render otherwise.
+The headless Service publishes not-ready addresses, so members can always reach each other while they start.
+
+`podManagementPolicy` cannot be changed on an existing StatefulSet. To switch an existing release, delete the StatefulSet without deleting its pods and volumes, then upgrade:
+
+        kubectl -n kamaji-etcd delete statefulset kamaji-etcd --cascade=orphan
+        helm upgrade kamaji-etcd -n kamaji-etcd clastix/kamaji-etcd --reuse-values --set podManagementPolicy=Parallel --set-json 'readinessProbe={"httpGet":{"path":"/readyz","port":2381},"periodSeconds":5,"failureThreshold":3}'
+
+The new StatefulSet adopts the running pods and replaces them one at a time, keeping their data.
+
 ## Customize the installation
 
 There are two methods for specifying overrides of values during Chart installation: `--values` and `--set`.

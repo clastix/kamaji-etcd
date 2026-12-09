@@ -44,6 +44,20 @@ livenessProbe: # @schema skipProperties: true
   periodSeconds: 10
   timeoutSeconds: 15
 
+# -- The readinessProbe for the etcd container, disabled by default.
+# `/readyz` on the metricsPort is the recommended check (see the commented example), and it needs `podManagementPolicy: Parallel`: see "Readiness probe" in the README
+readinessProbe: {}
+  # httpGet:
+  #   path: /readyz
+  #   port: 2381
+  #   scheme: HTTP
+  # periodSeconds: 5
+  # timeoutSeconds: 5
+  # failureThreshold: 3
+
+# -- How the StatefulSet creates and deletes etcd pods, `OrderedReady` or `Parallel`. Must be `Parallel` when readinessProbe is set. It cannot be changed on an existing StatefulSet: see "Readiness probe" in the README
+podManagementPolicy: OrderedReady
+
 # -- Domain of the Kubernetes cluster.
 clusterDomain: "cluster.local"
 
