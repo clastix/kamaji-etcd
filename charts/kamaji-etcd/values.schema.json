@@ -514,6 +514,10 @@
         }
       }
     },
+    "podManagementPolicy": {
+      "description": "How the StatefulSet creates and deletes etcd pods, `OrderedReady` or `Parallel`. Must be `Parallel` when readinessProbe is set. It cannot be changed on an existing StatefulSet: see \"Readiness probe\" in the README",
+      "type": "string"
+    },
     "podSecurityContext": {
       "description": "The securityContext to apply to etcd pods",
       "type": "object"
@@ -534,6 +538,10 @@
           "minimum": 0
         }
       ]
+    },
+    "readinessProbe": {
+      "description": "The readinessProbe for the etcd container, disabled by default. `/readyz` on the metricsPort is the recommended check (see the commented example), and it needs `podManagementPolicy: Parallel`: see \"Readiness probe\" in the README",
+      "type": "object"
     },
     "replicas": {
       "description": "Size of the etcd cluster",
