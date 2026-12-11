@@ -27,7 +27,12 @@ spec:
           command:
           - sh
           - -c
+          {{- if eq ((.Values.updateStrategy).type | default "") "OnDelete" }}
+          {{- /* kubectl rollout status refuses a StatefulSet with the OnDelete strategy */}}
+          - kubectl --namespace={{ .Release.Namespace }} wait --for=jsonpath='{.status.readyReplicas}'={{ .Values.replicas }} sts/{{ include "etcd.stsName" . }} --timeout=300s
+          {{- else }}
           - kubectl --namespace={{ .Release.Namespace }} rollout status sts/{{ include "etcd.stsName" . }} --timeout=300s
+          {{- end }}
       containers:
         - command:
           - bash

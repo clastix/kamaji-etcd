@@ -121,6 +121,8 @@ Here the values you can override:
 | image.repository | string | `"quay.io/coreos/etcd"` | Install image from specific repo  |
 | image.tag | string | `""` | Install image with specific tag, overwrite the tag in the chart |
 | imagePullSecrets | list | `[]` |  |
+| initialClusterState | string | `"new"` | The etcd `--initial-cluster-state`, `new` or `existing`. `existing` is for a member that rejoins a running cluster with an empty data directory after `etcdctl member add`; etcd ignores it on a member that already has data |
+| initialClusterToken | string | `"kamaji"` | The etcd `--initial-cluster-token`. A distinct token per cluster keeps members of different clusters from joining each other |
 | jobs.affinity | object | `{}` | Kubernetes affinity rules to apply to ancillary jobs |
 | jobs.cfssl | object | `{"image":"cfssl/cfssl","tag":""}` | addional images to use for ancillary jobs |
 | jobs.etcd.image | string | `"quay.io/coreos/etcd"` |  |
@@ -173,6 +175,7 @@ Here the values you can override:
 | snapshotCount | string | `"10000"` | Number of committed transactions to trigger a snapshot to disk. |
 | tolerations | list | `[]` | Kubernetes node taints that the etcd pods would tolerate |
 | topologySpreadConstraints | list | `[]` | Kubernetes topology spread constraints to apply to etcd pods |
+| updateStrategy | object | `{}` | The updateStrategy of the etcd StatefulSet, empty by default to keep the Kubernetes default (`RollingUpdate`). `{type: OnDelete}` replaces a member only when its pod is deleted, for example to replace members one at a time |
 
 ## Maintainers
 
