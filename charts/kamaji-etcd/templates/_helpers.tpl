@@ -230,13 +230,6 @@ Client cluster endpoints.
 {{- end }}
 
 {{/*
-Checking mutually exclusive status for self signed certificates and cert manager.
-*/}}
-{{- if and .Values.selfSignedCertificates.enabled .Values.certManager.enabled }}
-{{- fail "selfSignedCertificates.enabled and certManager.enabled are mutually exclusive and cannot be both true" }}
-{{- end }}
-
-{{/*
 Path of etcd's trusted CA file: the merged bundle built by the ca-bundle init container, when enabled.
 */}}
 {{- define "etcd.trustedCAFile" }}

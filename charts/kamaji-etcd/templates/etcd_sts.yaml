@@ -1,3 +1,7 @@
+{{- /* Helm does not run top-level code in files starting with "_", so this check lives in a rendered template */ -}}
+{{- if and .Values.selfSignedCertificates.enabled .Values.certManager.enabled }}
+{{- fail "selfSignedCertificates.enabled and certManager.enabled are mutually exclusive and cannot be both true" }}
+{{- end }}
 {{- /* etcd's /readyz needs quorum: with OrderedReady the first member never becomes Ready and the others are never created */ -}}
 {{- if and .Values.readinessProbe (ne .Values.podManagementPolicy "Parallel") }}
 {{- fail "readinessProbe requires podManagementPolicy: Parallel, otherwise the first etcd member waits for quorum, never becomes Ready and the others are never created" }}
