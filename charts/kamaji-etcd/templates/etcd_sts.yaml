@@ -20,6 +20,10 @@ spec:
       {{- include "etcd.selectorLabels" . | nindent 6 }}
   replicas: {{ .Values.replicas }}
   podManagementPolicy: {{ .Values.podManagementPolicy }}
+  {{- with .Values.updateStrategy }}
+  updateStrategy:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
   {{- if .Values.persistentVolumeClaim.retentionPolicyWhenDeleted }}
   persistentVolumeClaimRetentionPolicy:
     whenDeleted: {{ .Values.persistentVolumeClaim.retentionPolicyWhenDeleted }}
@@ -142,11 +146,11 @@ spec:
             - etcd
             - --data-dir=/var/run/etcd
             - --name=$(POD_NAME)
-            - --initial-cluster-state=new
+            - --initial-cluster-state={{ .Values.initialClusterState }}
             - --initial-cluster={{ include "etcd.initialCluster" . }}
             - --initial-advertise-peer-urls=https://$(POD_NAME).{{ include "etcd.serviceName" . }}.$(POD_NAMESPACE).svc.{{ .Values.clusterDomain }}:{{ .Values.peerApiPort }}
             - --advertise-client-urls=https://$(POD_NAME).{{ include "etcd.serviceName" . }}.$(POD_NAMESPACE).svc.{{ .Values.clusterDomain }}:{{ .Values.clientPort }}
-            - --initial-cluster-token=kamaji
+            - --initial-cluster-token={{ .Values.initialClusterToken }}
             - --listen-client-urls=https://0.0.0.0:{{ .Values.clientPort }}
             - --listen-metrics-urls=http://0.0.0.0:{{ .Values.metricsPort }}
             - --listen-peer-urls=https://0.0.0.0:{{ .Values.peerApiPort }}

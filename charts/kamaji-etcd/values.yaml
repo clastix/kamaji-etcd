@@ -58,6 +58,17 @@ readinessProbe: {}
 # -- How the StatefulSet creates and deletes etcd pods, `OrderedReady` or `Parallel`. Must be `Parallel` when readinessProbe is set. It cannot be changed on an existing StatefulSet: see "Readiness probe" in the README
 podManagementPolicy: OrderedReady
 
+# -- The updateStrategy of the etcd StatefulSet, empty by default to keep the Kubernetes default (`RollingUpdate`).
+# `{type: OnDelete}` replaces a member only when its pod is deleted, for example to replace members one at a time
+updateStrategy: {}
+
+# -- The etcd `--initial-cluster-state`, `new` or `existing`. `existing` is for a member that rejoins a running cluster
+# with an empty data directory after `etcdctl member add`; etcd ignores it on a member that already has data
+initialClusterState: new # @schema enum: [new, existing]
+
+# -- The etcd `--initial-cluster-token`. A distinct token per cluster keeps members of different clusters from joining each other
+initialClusterToken: kamaji # @schema minLength: 1
+
 # -- Domain of the Kubernetes cluster.
 clusterDomain: "cluster.local"
 
