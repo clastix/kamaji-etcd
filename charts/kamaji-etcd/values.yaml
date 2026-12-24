@@ -288,7 +288,7 @@ jobs:
   # -- addional images to use for ancillary jobs
   cfssl:
     image: cfssl/cfssl
-    tag: ""
+    tag: "v1.7.2"
   kubectl:
     image: clastix/kubectl
     tag: ""

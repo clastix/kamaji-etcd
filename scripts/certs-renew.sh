@@ -113,7 +113,7 @@ spec:
       restartPolicy: Never
       initContainers:
         - name: cfssl
-          image: cfssl/cfssl:1.6.1
+          image: cfssl/cfssl:v1.7.2
           command:
             - bash
             - -c
