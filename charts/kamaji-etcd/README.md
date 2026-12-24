@@ -124,7 +124,7 @@ Here the values you can override:
 | initialClusterState | string | `"new"` | The etcd `--initial-cluster-state`, `new` or `existing`. `existing` is for a member that rejoins a running cluster with an empty data directory after `etcdctl member add`; etcd ignores it on a member that already has data |
 | initialClusterToken | string | `"kamaji"` | The etcd `--initial-cluster-token`. A distinct token per cluster keeps members of different clusters from joining each other |
 | jobs.affinity | object | `{}` | Kubernetes affinity rules to apply to ancillary jobs |
-| jobs.cfssl | object | `{"image":"cfssl/cfssl","tag":""}` | addional images to use for ancillary jobs |
+| jobs.cfssl | object | `{"image":"cfssl/cfssl","tag":"v1.7.2"}` | addional images to use for ancillary jobs |
 | jobs.etcd.image | string | `"quay.io/coreos/etcd"` |  |
 | jobs.etcd.pullPolicy | string | `"IfNotPresent"` |  |
 | jobs.etcd.tag | string | `"v3.5.6"` |  |
