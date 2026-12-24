@@ -130,7 +130,7 @@ spec:
               name: csr
       containers:
         - name: kubectl
-          image: clastix/kubectl:v1.25
+          image: clastix/kubectl:v1.37
           command:
             - sh
             - -c

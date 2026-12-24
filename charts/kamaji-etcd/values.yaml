@@ -345,7 +345,7 @@ certManager:
     # -- Container image for the ca-bundle init container. Only needs a POSIX shell and kubectl.
     image:
       repository: clastix/kubectl
-      tag: "v1.35"
+      tag: "v1.37"
       pullPolicy: IfNotPresent # @schema enum: [Always, IfNotPresent, Never]
     # -- Secret data key holding this chart's own CA certificate (certManager.ca).
     # When a cert-manager-issued CA Certificate's Secret pointing to an already existing
