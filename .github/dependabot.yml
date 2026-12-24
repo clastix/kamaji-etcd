@@ -1,0 +1,30 @@
+# Keeps the workflow actions current.
+#
+# Not covered here, on purpose or because Dependabot can't:
+# - The etcd version the chart deploys: appVersion in Chart.yaml.
+# - The image versions in the chart values and in scripts/.
+# - The Helm version in helm.yml, and the tool versions in the chart Makefile.
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly # security updates don't wait for this
+      time: "06:00"
+      timezone: Europe/Rome
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      # Security updates: every fix Dependabot opens for an alert, in one pull
+      # request instead of one per package. Opened as alerts come in, not held
+      # by the schedule or the cooldown.
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+      actions:
+        patterns:
+          - "*"
